@@ -21,3 +21,7 @@ Abre esta misma carpeta como bóveda de Obsidian, en paralelo a VS Code: Copilot
 ## Escala futura
 
 El patrón índice-primero funciona bien hasta cientos de páginas. Si el brain crece más allá, considera un buscador local sobre markdown (ej. [qmd](https://github.com/tobi/qmd), con CLI y MCP server) para que los agentes busquen en vez de navegar índices.
+
+## Uso con Claude Code
+
+El sistema también está configurado para usarse directamente con [Claude Code](https://claude.com/claude-code), sin necesidad de VS Code ni Copilot. Las instrucciones equivalentes a `.github/copilot-instructions.md` se cargan automático desde `CLAUDE.md`, y los mismos skills están disponibles en `.claude/skills/` (`/setup`, `/procesar-inbox`, `/briefing-diario`, etc.), invocables igual con `/nombre` desde la terminal.
