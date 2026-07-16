@@ -31,6 +31,13 @@ Combina cuatro patrones:
 | **Visual Studio Code** | El entorno donde viven los agentes | https://code.visualstudio.com |
 | **GitHub Copilot** (extensión) | Los agentes que operan el brain | Marketplace de VS Code: instalar `GitHub Copilot` y `GitHub Copilot Chat` |
 | **Licencia de Copilot** | Acceso a los modelos (Claude Opus, Sonnet, Haiku) | La licencia de tu organización o una personal. **Verificar la política de uso de IA de tu organización antes de ingresar información interna** |
+| **Python 3.10+** | Convertir los insumos binarios (PDF, Word, Excel, PowerPoint, draw.io) a markdown | Ver **Paso 2**. Ojo: **no viene garantizado en ninguna plataforma** — macOS trae 3.9, que se queda corto, y Windows no trae nada |
+
+> **Sobre Python:** sin él, los agentes no pueden leer un `.pdf` ni un `.pptx`. Y si los leyeran
+> directamente, quemarían miles de tokens y se abriría la puerta a que inventen. La conversión la
+> hace un script determinista que cuesta cero tokens; el agente solo lee el markdown resultante.
+> Si todo tu material es texto plano (transcripciones, notas), podés saltarte el Paso 2 e instalarlo
+> el día que recibas el primer adjunto.
 
 > **Nota:** el patrón funciona igual con otros agentes de código (Claude Code, Codex, etc.) — los skills son markdown y se adaptan con cambios menores. Esta guía asume GitHub Copilot.
 
@@ -64,7 +71,51 @@ git remote add origin <url-del-repo-privado>
 git push -u origin main
 ```
 
-### Paso 2 — Abrir en VS Code y activar los prompt files
+### Paso 2 — Instalar el conversor de insumos (Python)
+
+Solo si vas a recibir adjuntos (PDF, Word, Excel, PowerPoint, draw.io, HTML). Si tu material
+es todo texto, saltá al Paso 3 y volvé cuando haga falta.
+
+**Antes que nada, comprobá la versión.** Hace falta **3.10+**:
+
+```bash
+python3 --version     # Windows: python --version
+```
+
+- **macOS** — el Python que trae el sistema es **3.9.6 y no sirve**. Instalar uno propio:
+  `brew install python@3.13`
+- **Windows** — no trae Python; el comando `python` es un stub que abre la Microsoft Store.
+  Instalar desde [python.org](https://www.python.org/downloads/) o `winget install Python.Python.3.13`
+- **Linux** — según la distro. En Debian/Ubuntu hace falta además el paquete del venv:
+  `sudo apt install python3.12 python3.12-venv`
+
+Después, crear el entorno e instalar las dependencias:
+
+```bash
+# macOS / Linux
+python3 -m venv 05-sistema/scripts/.venv
+05-sistema/scripts/.venv/bin/pip install -r 05-sistema/scripts/requirements.txt
+```
+
+```powershell
+# Windows
+python -m venv 05-sistema\scripts\.venv
+05-sistema\scripts\.venv\Scripts\pip install -r 05-sistema\scripts\requirements.txt
+```
+
+Comprobar que quedó bien, con cualquier PDF a mano:
+
+```bash
+python3 05-sistema/scripts/a-markdown.py <un-archivo.pdf> --stdout
+```
+
+Debe imprimir markdown. Si algo falla, el script dice qué instalar — no hace falta adivinar.
+El `.venv/` no se versiona (está en `.gitignore`): cada persona lo crea en su máquina.
+
+> Funciona en macOS, Linux y Windows. Detalle de motores, límites y decisiones en
+> `05-sistema/scripts/README.md`.
+
+### Paso 3 — Abrir en VS Code y activar los prompt files
 
 ```bash
 code .
@@ -82,7 +133,7 @@ O en `settings.json`:
 }
 ```
 
-### Paso 3 — Verificar el modo Agent y los modelos
+### Paso 4 — Verificar el modo Agent y los modelos
 
 1. Abrir Copilot Chat (`Ctrl+Alt+I` / `Cmd+Alt+I`).
 2. En el selector de modo, elegir **Agent**.
@@ -92,7 +143,7 @@ O en `settings.json`:
    - **Opus** → solo `/decision` y `/diagrama` (donde el razonamiento importa)
 4. Escribir `/` en el chat: deben aparecer los skills. Si no, ver Solución de problemas.
 
-### Paso 4 — Correr el setup (aquí el sistema se vuelve TUYO)
+### Paso 5 — Correr el setup (aquí el sistema se vuelve TUYO)
 
 ```
 /setup
@@ -102,7 +153,7 @@ La entrevista tiene 6 rondas (~30 minutos): quién eres, cómo fluye tu trabajo 
 
 **Nada se escribe sin que lo revises y confirmes.**
 
-### Paso 5 — Crear tu primer proyecto
+### Paso 6 — Crear tu primer proyecto
 
 ```
 /nueva-iniciativa
@@ -110,7 +161,7 @@ La entrevista tiene 6 rondas (~30 minutos): quién eres, cómo fluye tu trabajo 
 
 Ten a mano la documentación que dispara el proyecto (brief, requerimientos, propuesta — lo que sea): suéltala en `00-inbox/` cuando el skill la pida. Además de la estructura, genera un análisis inicial con las dudas clasificadas por responsable — tu primera lista de preguntas.
 
-### Paso 6 — (Opcional) Configurar Obsidian
+### Paso 7 — (Opcional) Configurar Obsidian
 
 1. Obsidian → **Open folder as vault** → seleccionar la carpeta del brain.
 2. Instalar Dataview. Uso en paralelo: VS Code + Copilot escriben, Obsidian navega (graph view: `Ctrl+G`).
@@ -140,6 +191,23 @@ SORT bloqueante DESC, fecha-creacion ASC
 ```
 
 Convención de nombres en el inbox: `YYYY-MM-DD-descripcion-corta.ext`. No hace falta ser prolijo — el Bibliotecario clasifica; solo evita nombres como `notas3.txt`.
+
+#### Qué formatos acepta el inbox
+
+Texto plano, y estos adjuntos, que se convierten solos a markdown (requiere el Paso 2):
+
+| Formato | Qué hay que saber |
+|---|---|
+| `.pdf` | Si está escaneado (sin capa de texto), avisa en vez de devolver vacío |
+| `.docx` `.pptx` | En PowerPoint entran también **las notas del orador** |
+| `.xlsx` | Se muestrean las primeras 50 filas por hoja, no se vuelca entera (una hoja de 1.500 filas son ~18.800 tokens de ruido; muestreada, ~830). El original completo queda en `raw/` y se consulta si hace falta |
+| `.drawio` | Se convierte a un diagrama Mermaid legible |
+| `.html` `.yaml` | Se limpia la plantilla web (`nav`, `footer`) antes de convertir |
+| `.doc` `.ppt` `.xls` | **No se pueden leer** (binarios de antes de 2007). Abrilos en Office y «Guardar como» al formato moderno |
+
+**Los «Avisos de conversión» importan.** Cuando la conversión pierde algo, el markdown lo dice
+arriba de todo: un PDF sin capa de texto, una hoja truncada, un Excel con fórmulas sin calcular.
+No los ignores ni los borres — son la diferencia entre saber que falta un dato y creer que no existe.
 
 ### Alrededor de cada reunión
 
@@ -227,6 +295,28 @@ En VS Code, instalar `Markdown Preview Mermaid Support` y abrir con `Ctrl+Shift+
 **`/procesar-inbox` clasifica mal un archivo.**
 Procesarlo individualmente: mencionar el archivo en el chat e indicar a qué proyecto pertenece. Si el error es recurrente, agregar la regla de clasificación al prompt del skill.
 
+**«a-markdown.py necesita Python 3.10+ y este es 3.9.x».**
+Le pasa a todo el mundo en macOS: el Python del sistema es 3.9.6 y se queda corto. `brew install python@3.13`, borrar `05-sistema/scripts/.venv` y rehacer el Paso 2 con el intérprete nuevo.
+
+**«Falta markitdown» aunque lo instalaste.**
+El venv no está donde el script lo busca (`05-sistema/scripts/.venv`) o se creó con un Python
+demasiado viejo. Borralo y rehacé el Paso 2. Sirve comprobar la versión del venv:
+`05-sistema/scripts/.venv/bin/python --version` (Windows: `...\.venv\Scripts\python --version`).
+
+**Un `.pdf` se convirtió casi vacío.**
+Está escaneado: es una imagen, no texto. El markdown lo avisa. Opciones: pedir el original digital
+a quien lo mandó, o pasarle un OCR antes. **No dejes que el agente "deduzca" el contenido** —
+ahí es donde empiezan las invenciones.
+
+**Un `.xlsx` salió con columnas vacías.**
+Son fórmulas sin valor calculado en caché: pasa con libros generados por otro sistema y nunca
+abiertos en Excel. El markdown lo avisa. Solución: abrir el libro en Excel/LibreOffice y guardarlo.
+
+**Necesito más de 50 filas de una hoja.**
+El muestreo es a propósito (una hoja entera son decenas de miles de tokens de ruido). Para un caso
+puntual: `python3 05-sistema/scripts/a-markdown.py <archivo.xlsx> --filas 200 --stdout`. El original
+íntegro siempre está en `raw/`.
+
 **El brain creció y las consultas se sienten lentas o incompletas.**
 El patrón índice-primero funciona hasta cientos de páginas. Más allá, instalar un buscador local de markdown como [qmd](https://github.com/tobi/qmd) (CLI + MCP server) y actualizar `/consultar` para usarlo.
 
@@ -248,7 +338,9 @@ second-brain/
 ├── 02-areas/                     ← lo permanente: tus áreas (creadas en /setup) + personas y organigrama
 ├── 03-recursos/                  ← sistemas y herramientas, glosario, y lo que tu rol necesite
 ├── 04-archivo/                   ← periodos cerrados (con sus retros)
-└── 05-sistema/plantillas/        ← una plantilla OKF por tipo de documento
+└── 05-sistema/
+    ├── plantillas/               ← una plantilla OKF por tipo de documento
+    └── scripts/                  ← a-markdown.py: convierte los adjuntos a markdown (cero tokens)
 ```
 
 Regla para ubicar cualquier cosa: **¿tiene fecha de fin?** → proyecto. **¿Es responsabilidad continua?** → área. **¿Es referencia?** → recurso. **¿Ya terminó?** → archivo.
