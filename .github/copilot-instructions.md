@@ -28,6 +28,7 @@ Este repositorio es un bundle OKF. Reglas obligatorias:
 1. **Frontmatter tipado.** Todo archivo `.md` de conocimiento (excepto `index.md` y `log.md`) lleva frontmatter YAML con `type` obligatorio. Campos recomendados: `title`, `description` (una sola oración), `tags`, `timestamp` (ISO 8601).
 2. **Catálogo de tipos** (usar exactamente estos valores):
    - `Iniciativa` — el CONTEXT.md de cada proyecto u objetivo con entidad propia.
+   - `Insumo` — documento recibido convertido a markdown, con puntero a su original crudo. Lo genera `a-markdown.py`; no se redacta a mano.
    - `Reunion` — nota procesada de una reunión.
    - `Decision` — registro de una decisión con su contexto, alternativas y consecuencias (inspirado en los ADR).
    - `Pregunta` — duda abierta con estado y responsable.
@@ -89,8 +90,17 @@ second-brain/
 │   └── <más carpetas según el rol — las crea /setup>
 ├── 04-archivo/                   ← proyectos cerrados, por periodo
 └── 05-sistema/
-    └── plantillas/               ← plantilla por cada tipo OKF
+    ├── plantillas/               ← plantilla por cada tipo OKF
+    └── scripts/                  ← utilidades deterministas (a-markdown.py: insumos → markdown)
 ```
+
+## Insumos binarios
+
+El inbox recibe `.pptx`, `.docx`, `.xlsx`, `.pdf`, `.drawio`, `.html` y `.yaml`. **Ningún agente
+abre un binario ni lo interpreta**: lo convierte con `05-sistema/scripts/a-markdown.py` y lee el
+`.md` resultante. La conversión es determinista y cuesta cero tokens; leer el binario los quema y
+abre la puerta a inventar. Si el `.md` trae una sección «Avisos de conversión», se atiende: dice
+qué se perdió. Detalle de motores y límites en `05-sistema/scripts/README.md`.
 
 ## Skills disponibles
 

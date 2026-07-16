@@ -15,6 +15,24 @@ Determinar qué es cada archivo (transcripción, documento recibido, nota rápid
 
 Antes de transformar: mover el original a `00-insumos/raw/` del proyecto correspondiente (o `/03-recursos/raw/` si es transversal), con nombre `YYYY-MM-DD-descripcion.ext`. Los originales NUNCA se editan ni se borran — son la fuente de verdad que el wiki cita.
 
+## 2.5 Normalizar a markdown (si el original es binario)
+
+`.pptx .docx .xlsx .pdf .drawio .html .yaml` **no se abren ni se interpretan directamente** — se convierten:
+
+```bash
+python3 05-sistema/scripts/a-markdown.py <ruta-al-raw> --out <00-insumos/ del proyecto> --origen /<ruta-bundle-del-raw>
+```
+
+En Windows el intérprete se llama `python` (o `py`), no `python3`. El resto es idéntico: el script se re-ejecuta solo dentro de su venv en cualquier plataforma.
+
+Deja un `.md` (`type: Insumo`; `type: Diagrama` si es `.drawio` → va a `03-diagramas/`) que cita al raw. **Leer ese `.md`, nunca el binario:** la conversión es determinista y cuesta cero tokens; leer el binario los quema y abre la puerta a inventar.
+
+- Completar el `description: <pendiente>` que dejó el script — es el único campo que necesita criterio.
+- Si trae **«Avisos de conversión»**, atenderlos, no borrarlos: dicen qué se perdió. Un PDF sin capa de texto o una hoja truncada que importe → decírselo al usuario o abrir una `Pregunta`; nunca rellenar el hueco a ojo.
+- `.doc/.ppt/.xls` legacy: el script falla pidiendo «Guardar como» moderno. Reportarlo y dejar el archivo en el inbox.
+
+El `.md` derivado es un insumo más: sigue al paso 3 y alimenta al wiki como cualquier otra fuente.
+
 ## 3. Transformar según tipo
 
 **Transcripción de reunión** → nota `Reunion` (plantilla `reunion.md`) en `01-reuniones/`, nombre `YYYY-MM-DD-tema.md`, con Citation al raw. Extraer: resumen, decisiones, pendientes por persona, preguntas abiertas. Redactar autocontenido.
